@@ -58,7 +58,7 @@ def make(kind):
     if kind == "pop":
         return 0.55 * sweep(900, 260, 0.12, 0.04)
     if kind == "ding":
-        return 0.4 * (tone(1318.5, 1.4, 0.35) + 0.5 * tone(1975.5, 1.4, 0.25) + 0.2 * tone(2637, 1.0, 0.15))
+        return 0.4 * (tone(1318.5, 1.4, 0.35) + 0.5 * tone(1975.5, 1.4, 0.25) + 0.2 * tone(2637, 1.4, 0.15))
     if kind == "chime":
         out = np.zeros(int(SR * 1.6))
         for i, f in enumerate([1046.5, 1318.5, 1568, 2093]):
