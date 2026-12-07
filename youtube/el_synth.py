@@ -15,11 +15,11 @@ import time
 import urllib.request
 
 API = "https://api.elevenlabs.io/v1/text-to-speech/{}?output_format=mp3_44100_128"
-VOICE = {  # voice id, pitch factor (formants shifted = cartoon child)
-    "mona": ("FGY2WhTYpPnrIDTdsKH5", 1.30),
-    "mohammed": ("bIHbv24MWmeRgasZH58o", 1.45),
-    "nuri": ("IKne3meq5aSn9XLyUdCD", 1.35),
-    "narrator": ("JBFqnCBsd6RMkjVDRZzb", 1.0),
+VOICE = {  # voice id, pitch factor (formants shifted = cartoon child), speed (<1 = slower)
+    "mona": ("FGY2WhTYpPnrIDTdsKH5", 1.30, 0.85),
+    "mohammed": ("bIHbv24MWmeRgasZH58o", 1.45, 1.0),
+    "nuri": ("IKne3meq5aSn9XLyUdCD", 1.35, 1.0),
+    "narrator": ("JBFqnCBsd6RMkjVDRZzb", 1.0, 1.0),
 }
 TAG = {"wow": "[excited] ", "ouch": "", "cough": "[coughs] "}
 SR = 48000
@@ -45,8 +45,8 @@ def tts(voice_id, text, path):
     sys.exit("failed: " + text)
 
 
-def kid(src, pitch, dst):
-    af = f"rubberband=pitch={pitch}:formant=shifted," if pitch != 1.0 else ""
+def kid(src, pitch, speed, dst):
+    af = f"rubberband=pitch={pitch}:tempo={speed}:formant=shifted," if (pitch, speed) != (1.0, 1.0) else ""
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", af + f"aresample={SR}", "-ac", "1", dst], check=True)
 
 
@@ -71,7 +71,7 @@ def main():
                 if not os.path.exists(mp3):
                     tts(VOICE[w][0], text, mp3)
                 part = f"{out}/k_{i:03d}_{w}.wav"
-                kid(mp3, VOICE[w][1], part)
+                kid(mp3, VOICE[w][1], VOICE[w][2], part)
                 parts.append(part)
             if len(parts) == 1:
                 os.replace(parts[0], dst)
