@@ -8,3 +8,4 @@ strategy_scores.json
 processed_telegram_signals.json
 channel_cleanup_quarantine.json
 *.tmp
+youtube/samples/
