@@ -1,6 +1,6 @@
 """يولّد أصوات الشخصيات من ElevenLabs (الخطة المجانية: الأصوات الأساسية فقط)
 ثم يرفع طبقتها لتصبح أصوات أطفال كرتونية.
-- منى: Laura، محمد: Will، نوري: Charlie، الراوي: George.
+- منى: Laura، محمد: Will، لين: Charlie، الراوي: George.
 - «منى ومحمد» معاً = الصوتان ممزوجان.
 - لا يُستعمل أبداً لتلاوة الآيات أو الأحاديث.
 المفتاح يضيفه وسيط الشبكة؛ لا يوجد في الكود.
@@ -16,7 +16,7 @@ import urllib.request
 
 API = "https://api.elevenlabs.io/v1/text-to-speech/{}?output_format=mp3_44100_128"
 VOICE = {  # voice id, pitch factor (formants shifted = cartoon child), speed (<1 = slower)
-    "mona": ("FGY2WhTYpPnrIDTdsKH5", 1.30, 0.85),
+    "mona": ("FGY2WhTYpPnrIDTdsKH5", 1.30, 0.78),
     "mohammed": ("bIHbv24MWmeRgasZH58o", 1.45, 1.0),
     "nuri": ("IKne3meq5aSn9XLyUdCD", 1.35, 1.0),
     "narrator": ("JBFqnCBsd6RMkjVDRZzb", 1.0, 1.0),

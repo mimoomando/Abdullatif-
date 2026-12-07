@@ -192,7 +192,7 @@ function planet(i,x,y,r,t,a=1){if(a<=0||r<=0)return;if(i===2)return earth(x,y,r,
   ctx.restore()}
 
 // ================= overlays =================
-const WHO={narrator:{n:'الراوي',c:'#cfd8dc'},mona:{n:'منى',c:'#f48fb1'},mohammed:{n:'محمد',c:'#81d4fa'},nuri:{n:'نوري',c:'#ffd54f'},kids:{n:'منى ومحمد',c:'#b39ddb'}};
+const WHO={narrator:{n:'الراوي',c:'#cfd8dc'},mona:{n:'منى',c:'#f48fb1'},mohammed:{n:'محمد',c:'#81d4fa'},nuri:{n:'لين',c:'#ffd54f'},kids:{n:'منى ومحمد',c:'#b39ddb'}};
 function currentCue(t){for(const c of CUES)if(t>=c.s&&t<c.e)return c;return null}
 const nuriTalk=t=>currentCue(t)?.who==='nuri';
 function subtitle(t){const c=currentCue(t);if(!c)return;const a=win(t,c.s,c.e,0.25);ctx.save();ctx.globalAlpha=a;
@@ -300,7 +300,7 @@ function sGalaxy(t,l){space(t,'#04020c','#0a0518',0.6);
   drawGalaxy(GAL[0],W/2,H/2-60,lerp(400,1300,ease(l/6)),t*0.1,fin(l,0,2));
   if(l>=15&&l<23)banner('درب التبّانة',W/2,130,110,'#9fd3ff',l,15.5,win(l,15.5,23,0.4));
   if(l>=23&&l<43){nuweir(HIDE[0],HIDE[1],0.17,t,0.95);
-    if(l<38){banner('أين نُوَير؟',W/2,110,110,'#7fd3ff',l,23.3);nuweir(1500,820,0.45*popIn(l,23.5),t,1)}
+    if(l<38){banner('أين أمير؟',W/2,110,110,'#7fd3ff',l,23.3);nuweir(1500,820,0.45*popIn(l,23.5),t,1)}
     if(l>=28&&l<38){const r=38-l;ring(W-170,170,70,r/10,Math.ceil(r),1)}
     if(l>=38){const p=1+0.1*Math.sin(t*10);ctx.save();ctx.strokeStyle='#ff5252';ctx.lineWidth=10;ctx.beginPath();ctx.arc(HIDE[0],HIDE[1],80*p,0,7);ctx.stroke();ctx.restore();banner('وجدناه!',HIDE[0],HIDE[1]-150,80,'#ff8a80',l,38)}
     nuri(250,560,0.5,t,nuriTalk(t))}
