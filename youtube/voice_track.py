@@ -1,7 +1,7 @@
 """يبني شريط الأصوات من مقاطع الصوت الاصطناعي لكل سطر.
 - كل سطر يبدأ في وقته من timeline.js.
 - إن كان أطول من المساحة المتاحة (حتى السطر أو الآية التالية) يُسرَّع قليلاً.
-- طبقة الصوت تختلف لكل شخصية؛ «منى ومحمد» = الصوتان معاً.
+- المقاطع جاهزة من el_synth.py (صوت كل شخصية وطبقته).
 الاستخدام: python3 voice_track.py cues_dur.json verses.json DURATION raw_dir out.wav
 """
 import json
@@ -11,7 +11,8 @@ import sys
 import numpy as np
 
 SR = 48000
-PITCH = {"narrator": 1.0, "nuri": 1.22, "mohammed": 1.32, "mona": 1.48}
+# clips from el_synth.py already carry each character's voice: only fit the tempo
+PITCH = {"narrator": 1.0, "nuri": 1.0, "mohammed": 1.0, "mona": 1.0}
 MAX_TEMPO = 1.45
 
 
@@ -38,7 +39,7 @@ def main():
         tempo = min(MAX_TEMPO, max(1.0, c["dur"] / room))
         if c["dur"] / tempo > room + 0.05:
             report.append((c["i"], round(c["dur"] / tempo - room, 1)))
-        who = ["mona", "mohammed"] if c["who"] == "kids" else [c["who"]]
+        who = ["narrator"]  # "kids" lines are already mixed by el_synth.py
         src = f"{raw_dir}/raw_{c['i']:03d}.wav"
         for w in who:
             x = load(src, PITCH[w], tempo) * (0.75 if len(who) > 1 else 1.0)
