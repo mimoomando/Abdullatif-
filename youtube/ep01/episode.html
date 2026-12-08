@@ -502,14 +502,43 @@ function sShadow(t,l){bg('#1b0f45','#3d1a6e');stars(t,0.5);
 const ORDER=['intro','songOpen','roof','rocket','dark','burst','fact1','smoke','stars','galaxy','expand','solar','fact2','moon','caravan','shadow','home','lesson','quiz','songClose','outro'];
 const FN={songOpen:(t,l)=>sSong(t,l,0),songClose:(t,l)=>sSong(t,l,1),moon:sMoon,caravan:sCaravan,shadow:sShadow,intro:sIntro,roof:sRoof,rocket:sRocket,dark:sDark,burst:sBurst,fact1:sFact1,smoke:sSmoke,stars:sStars,galaxy:sGalaxy,expand:sExpand,solar:sSolar,fact2:sFact2,home:sHome,lesson:sLesson,quiz:sQuiz,outro:sOutro};
 const NOFADE=new Set(['dark','burst','lesson']);
-window.renderAt=function(t){
+// ركن التفسير: لوحٌ فيه الآية مكتوبة ومعاني كلماتها، والأطفال حوله يتحاورون
+function sTafsir(t,l,k){const tf=TAFSIR[k];bg('#101a44','#2a1452');stars(t,0.45);
+  banner('ركن التفسير',W/2,78,84,'#ffd54f',l,0.3);
+  const bx=430,by=140,bw=W-860,bh=690;const a=fin(l,0.2,0.6);ctx.save();ctx.globalAlpha=a;
+  ctx.fillStyle='#fff8e6';rr(bx,by,bw,bh,36);ctx.fill();ctx.strokeStyle='#d4af37';ctx.lineWidth=8;rr(bx,by,bw,bh,36);ctx.stroke();
+  ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='700 46px Amiri';const vl=wrap(tf.verse,bw-90);vl.forEach((ln,i)=>{ctx.fillStyle='#1b5e20';ctx.fillText(ln,W/2,by+62+i*72)});
+  let y=by+62+vl.length*72-14;ctx.font='400 28px Cairo';ctx.fillStyle='#8d6e63';ctx.fillText(tf.ref,W/2,y);y+=34;
+  ctx.strokeStyle='rgba(212,175,55,0.6)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx+80,y);ctx.lineTo(bx+bw-80,y);ctx.stroke();ctx.restore();
+  const n=tf.cards.length;const rowH=Math.min(110,(by+bh-130-y-20)/n);
+  tf.cards.forEach(([w,m,li],i)=>{const t0=tf.cueAt[Math.min(li,tf.cueAt.length-1)];const s=popIn(l,t0);if(s<=0)return;
+    const cy=y+30+rowH*(i+0.5);ctx.save();ctx.globalAlpha=a;ctx.translate(W/2,cy);ctx.scale(s,s);ctx.direction='rtl';ctx.textBaseline='middle';
+    ctx.font='700 44px Amiri';const ww=ctx.measureText(w).width+60;const px=bw/2-50-ww;
+    ctx.fillStyle='#ffca28';rr(px,-40,ww,80,40);ctx.fill();ctx.fillStyle='#4a1d00';ctx.textAlign='center';ctx.fillText(w,px+ww/2,2);
+    ctx.font='700 40px Cairo';ctx.fillStyle='#37474f';ctx.textAlign='right';ctx.fillText('←  '+m,px-24,2);ctx.restore()});
+  const lt=tf.cueAt[tf.cueAt.length-1];const ls=popIn(l,lt);
+  if(ls>0){ctx.save();ctx.globalAlpha=a;ctx.translate(W/2,by+bh-62);ctx.scale(ls,ls);ctx.fillStyle='#2e7d32';rr(-(bw-80)/2,-42,bw-80,84,42);ctx.fill();ctx.restore();
+    txt('💡 '+tf.lesson,W/2,by+bh-58,40,'700 Cairo','#ffffff',{a:a,scale:ls})}
+  const sh=kidState(t,'mohammed'),sm=kidState(t,'mona');
+  kid(225,860,'mona',t,{...sm,s:0.92,look:[6,-2],arm:sm.talk?0.35:0});
+  kid(1695,860,'mohammed',t,{...sh,s:0.92,look:[-6,-2],arm:sh.talk?0.35:0});
+  nuri(1690,250,0.62,t,nuriTalk(t),fin(l,0.4,0.6));nuweir(250,240,0.3,t,fin(l,0.6,0.6))}
+TAFSIR.forEach((tf,k)=>{ORDER.push(tf.key);FN[tf.key]=(t,l)=>sTafsir(t,l,k);NOFADE.add(tf.key)});
+// t هنا زمن أصلي/افتراضي (قبل المونتاج)
+function renderOrig(t){
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);
   for(let i=ORDER.length-1;i>=0;i--){const s=SC[ORDER[i]];if(t>=s){FN[ORDER[i]](t,t-s);break}}
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);
   verseCard(t);subtitle(t);
-  let fb=Math.max(1-t/0.6,1-(DURATION-t)/1.5);
+  let fb=0;
   for(const k of ORDER){if(!SC[k]||NOFADE.has(k))continue;fb=Math.max(fb,1-Math.abs(t-SC[k])/0.45)}
-  if(fb>0){ctx.fillStyle=`rgba(0,0,0,${clamp(fb)})`;ctx.fillRect(0,0,W,H)}
+  if(fb>0){ctx.fillStyle=`rgba(0,0,0,${clamp(fb)})`;ctx.fillRect(0,0,W,H)}}
+// t = زمن الحلقة النهائية
+window.renderAt=function(t){renderOrig(toOrig(t));
+  let fb=Math.max(1-t/0.6,1-(DURATION-t)/1.5);
+  for(const p of PLAY)if(p[2]>0)fb=Math.max(fb,1-Math.abs(t-p[2])/0.45);
+  if(fb>0){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle=`rgba(0,0,0,${clamp(fb)})`;ctx.fillRect(0,0,W,H)}
 };
 window.renderThumb=function(){const t=150;bg('#06031a','#2a0e4a');stars(t,1);nebula(130,0.9);drawGalaxy(GAL[0],1150,400,1250,0.6,1);drawGalaxy(GAL[1],420,220,380,1.2,0.9);
   rocket(1640,360,0.8,0.35,t,{kids:1,flame:1.2,exprM:'wow',exprH:'wow'});
@@ -518,11 +547,15 @@ window.renderThumb=function(){const t=150;bg('#06031a','#2a0e4a');stars(t,1);neb
   txt('حكايات الكون والأنبياء',960,960,70,'Lalezar','#ffffff',{stroke:16,sc:'#14072e'});
   ctx.fillStyle='#e53935';rr(60,60,400,100,50);ctx.fill();txt('الحلقة ١',260,114,56,'700 Cairo','#fff')};
 window.fontsReady=async()=>{for(const f of ['400 40px Cairo','700 40px Cairo','400 40px Amiri','700 40px Amiri','400 40px Lalezar'])await document.fonts.load(f,'بسم');await document.fonts.ready;return true};
-window.getSFX=()=>SFX;
-window.getMusic=()=>{const keys=Object.keys(SC).sort((a,b)=>SC[a]-SC[b]);
-  const bgm=keys.filter(k=>BGM[k]).map(k=>{const i=keys.indexOf(k);return{start:SC[k],end:i+1<keys.length?SC[keys[i+1]]:DURATION,style:BGM[k]}});
-  return{duration:DURATION,bpm:BPM,songs:SONGS.map(s=>({start:SC[s.sc],plan:SONG_PLAN})),bgm,mute:VERSES.map(v=>[v.s,v.e])}};
-window.getSpeech=()=>({cues:CUES,verses:VERSES,duration:DURATION});
+// كل الأوقات المُصدَّرة بزمن الحلقة النهائية
+const mapEv=(o)=>{const s=toNew(o.s);return s===null?null:{...o,s,e:s+(o.e-o.s)}};
+window.getSFX=()=>SFX.map(x=>({...x,t:toNew(x.t)})).filter(x=>x.t!==null);
+window.getMusic=()=>{const keys=Object.keys(SC).sort((a,b)=>SC[a]-SC[b]);const bgm=[];
+  for(const [a,b,n] of PLAY)keys.forEach((k,i)=>{const s0=SC[k],e0=i+1<keys.length?SC[keys[i+1]]:Infinity;const s=Math.max(a,s0),e=Math.min(b,e0);
+    if(e-s>0.5&&BGM[k]&&BGM[k]!=='none')bgm.push({start:n+s-a,end:n+e-a,style:BGM[k]})});
+  return{duration:DURATION,bpm:BPM,songs:[],bgm,mute:VERSES.map(mapEv).filter(Boolean).map(v=>[v.s,v.e])}};
+// ترتيب الجمل ثابت (الجمل الجديدة في آخر القائمة) حتى تبقى ملفات الأصوات المحفوظة صالحة
+window.getSpeech=()=>({cues:CUES.map(mapEv),verses:VERSES.map(mapEv).filter(Boolean),duration:DURATION});
 const qs=new URLSearchParams(location.search);
 if(qs.has('play')){fontsReady().then(()=>{const t0=performance.now()-(+qs.get('play')||0)*1000;(function loop(){renderAt(((performance.now()-t0)/1000)%DURATION);requestAnimationFrame(loop)})()})}
 </script>
