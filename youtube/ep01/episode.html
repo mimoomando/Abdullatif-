@@ -537,7 +537,7 @@ function renderOrig(t){
 // t = زمن الحلقة النهائية
 window.renderAt=function(t){renderOrig(toOrig(t));
   let fb=Math.max(1-t/0.6,1-(DURATION-t)/1.5);
-  for(const p of PLAY)if(p[2]>0)fb=Math.max(fb,1-Math.abs(t-p[2])/0.45);
+  for(const p of PLAY)if(p.jump)fb=Math.max(fb,1-Math.abs(t-p.n)/0.45);
   if(fb>0){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle=`rgba(0,0,0,${clamp(fb)})`;ctx.fillRect(0,0,W,H)}
 };
 window.renderThumb=function(){const t=150;bg('#06031a','#2a0e4a');stars(t,1);nebula(130,0.9);drawGalaxy(GAL[0],1150,400,1250,0.6,1);drawGalaxy(GAL[1],420,220,380,1.2,0.9);
@@ -548,10 +548,10 @@ window.renderThumb=function(){const t=150;bg('#06031a','#2a0e4a');stars(t,1);neb
   ctx.fillStyle='#e53935';rr(60,60,400,100,50);ctx.fill();txt('الحلقة ١',260,114,56,'700 Cairo','#fff')};
 window.fontsReady=async()=>{for(const f of ['400 40px Cairo','700 40px Cairo','400 40px Amiri','700 40px Amiri','400 40px Lalezar'])await document.fonts.load(f,'بسم');await document.fonts.ready;return true};
 // كل الأوقات المُصدَّرة بزمن الحلقة النهائية
-const mapEv=(o)=>{const s=toNew(o.s);return s===null?null:{...o,s,e:s+(o.e-o.s)}};
+const mapEv=(o)=>{const s=toNew(o.s);if(s===null)return null;const e=toNew(o.e,true);return{...o,s,e:e===null?s+(o.e-o.s):e}};
 window.getSFX=()=>SFX.map(x=>({...x,t:toNew(x.t)})).filter(x=>x.t!==null);
 window.getMusic=()=>{const keys=Object.keys(SC).sort((a,b)=>SC[a]-SC[b]);const bgm=[];
-  for(const [a,b,n] of PLAY)keys.forEach((k,i)=>{const s0=SC[k],e0=i+1<keys.length?SC[keys[i+1]]:Infinity;const s=Math.max(a,s0),e=Math.min(b,e0);
+  for(const {a,b,n,hold} of PLAY)if(!hold)keys.forEach((k,i)=>{const s0=SC[k],e0=i+1<keys.length?SC[keys[i+1]]:Infinity;const s=Math.max(a,s0),e=Math.min(b,e0);
     if(e-s>0.5&&BGM[k]&&BGM[k]!=='none')bgm.push({start:n+s-a,end:n+e-a,style:BGM[k]})});
   return{duration:DURATION,bpm:BPM,songs:[],bgm,mute:VERSES.map(mapEv).filter(Boolean).map(v=>[v.s,v.e])}};
 // ترتيب الجمل ثابت (الجمل الجديدة في آخر القائمة) حتى تبقى ملفات الأصوات المحفوظة صالحة

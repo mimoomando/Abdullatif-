@@ -351,20 +351,35 @@ const sayDur = (who, text) => 1.0 + text.length / (who === 'mona' ? 7.2 : 9.5);
 BGM.songOpen = BGM.songClose = 'none';
 TAFSIR.forEach(tf => { BGM[tf.key] = 'space'; });
 
-// ── المونتاج: حذف الأناشيد وإدراج ركن التفسير ──
-// PLAY = قطع من الزمن الأصلي/الافتراضي تُعرض متتالية: [بداية, نهاية]
+// ── تلاوة القارئ عاقب عزيز (Wikimedia Commons، رخصة CC0) ──
+// رقم الآية في VERSES → ملف التلاوة في recitation/ ومدّته بالثواني.
+// إن كانت التلاوة أطول من وقت بطاقة الآية، تُمدَّد البطاقة (تثبت الصورة) حتى تنتهي.
+const RECIT = {
+  3: ['recitation/v3_adh-dhariyat_47.ogg', 10.61],
+};
+Object.entries(RECIT).forEach(([i, [file, d]]) => { VERSES[i].audio = file; VERSES[i].audioDur = d; });
+const LEAD = 0.5; // صمت قبل التلاوة
+
+// ── المونتاج: حذف الأناشيد، إدراج ركن التفسير، وتمديد بطاقات الآيات ──
+// PLAY = قطع تُعرض متتالية: {a, b} من الزمن الأصلي/الافتراضي، أو hold = تثبيت الصورة عند a لمدة len
 const CUTS = [[SC.songOpen, SC.roof], [SC.songClose, SC.outro]];
 const PLAY = [];
-{ const marks = [...CUTS.map(([a, b]) => ({ t: a, cut: b })), ...TAFSIR.map(tf => ({ t: tf.at, tf }))].sort((x, y) => x.t - y.t);
+{ const marks = [...CUTS.map(([a, b]) => ({ t: a, cut: b })), ...TAFSIR.map(tf => ({ t: tf.at, tf })),
+    ...VERSES.filter(v => v.audio && v.audioDur + LEAD + 0.8 > v.e - v.s).map(v => ({ t: v.e - 0.8, hold: v.audioDur + LEAD + 0.8 - (v.e - v.s) }))]
+    .sort((x, y) => x.t - y.t);
   let cur = 0;
+  const seg = (a, b, hold) => PLAY.push({ a, b, len: hold ?? b - a, hold: hold !== undefined });
   for (const m of marks) {
-    if (m.t > cur) PLAY.push([cur, m.t]);
-    if (m.cut !== undefined) cur = m.cut; else { PLAY.push([SC[m.tf.key], SC[m.tf.key] + m.tf.len]); cur = m.t; }
+    if (m.t > cur) seg(cur, m.t);
+    if (m.cut !== undefined) cur = m.cut;
+    else if (m.hold !== undefined) { seg(m.t, m.t, m.hold); cur = m.t; }
+    else { seg(SC[m.tf.key], SC[m.tf.key] + m.tf.len); cur = m.t; }
   }
-  PLAY.push([cur, DURATION_ORIG]);
-  let n = 0; for (const p of PLAY) { p.push(n); n += p[1] - p[0]; } }
-const DURATION = PLAY.reduce((a, p) => a + p[1] - p[0], 0);
-// زمن أصلي → زمن الحلقة الجديدة (null إن كان محذوفاً)
-function toNew(t) { for (const [a, b, n] of PLAY) if (t >= a && t < b) return n + t - a; return null; }
+  seg(cur, DURATION_ORIG);
+  let n = 0, prev = null;
+  for (const p of PLAY) { p.n = n; n += p.len; p.jump = !!prev && !prev.hold && !p.hold && prev.b !== p.a; prev = p; } }
+const DURATION = PLAY.reduce((a, p) => a + p.len, 0);
+// زمن أصلي → زمن الحلقة الجديدة (null إن كان محذوفاً). end=true لنهايات الفترات.
+function toNew(t, end) { for (const p of PLAY) if (!p.hold && (end ? t > p.a && t <= p.b : t >= p.a && t < p.b)) return p.n + t - p.a; return null; }
 // زمن الحلقة الجديدة → زمن أصلي
-function toOrig(t) { for (const [a, b, n] of PLAY) if (t < n + b - a) return a + Math.max(0, t - n); const p = PLAY[PLAY.length - 1]; return p[1]; }
+function toOrig(t) { for (const p of PLAY) if (t < p.n + p.len) return p.hold ? p.a : p.a + Math.max(0, t - p.n); return PLAY[PLAY.length - 1].b; }

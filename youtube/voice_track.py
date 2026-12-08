@@ -2,7 +2,8 @@
 - كل سطر يبدأ في وقته من timeline.js.
 - إن كان أطول من المساحة المتاحة (حتى السطر أو الآية التالية) يُسرَّع قليلاً.
 - المقاطع جاهزة من el_synth.py (صوت كل شخصية وطبقته).
-الاستخدام: python3 voice_track.py cues_dur.json verses.json DURATION raw_dir out.wav
+- تلاوة القارئ (إن وُجد ملفها في verses.json) توضع في وقت بطاقة الآية.
+الاستخدام: python3 voice_track.py cues_dur.json verses.json DURATION raw_dir out.wav [ep_dir]
 """
 import json
 import subprocess
@@ -44,6 +45,12 @@ def main():
         for w in who:
             x = load(src, PITCH[w], tempo) * (0.75 if len(who) > 1 else 1.0)
             i = int((c["s"] + 0.1) * SR)
+            buf[i:i + len(x)] += x[: len(buf) - i]
+    ep_dir = sys.argv[6] if len(sys.argv) > 6 else "."
+    for v in verses:
+        if v.get("audio"):
+            x = load(f"{ep_dir}/{v['audio']}", 1.0, 1.0)
+            i = int((v["s"] + 0.5) * SR)
             buf[i:i + len(x)] += x[: len(buf) - i]
     buf = buf[: int(SR * dur)]
     buf *= 0.9 / max(1e-6, np.max(np.abs(buf)))
