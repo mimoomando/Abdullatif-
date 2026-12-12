@@ -4,6 +4,7 @@
 //   node youtube/render.js ep01 --frames 20,75,150   → صور معاينة فقط
 //   node youtube/render.js ep01 --thumb          → الصورة المصغّرة
 //   node youtube/render.js ep01 --audio voice.mp3 → دمج تسجيلك الصوتي
+//   node youtube/render.js ep01 --speech         → speech.json فقط
 //   node youtube/render.js ep01 --remux          → إعادة دمج الصوت فقط دون إعادة رسم الصور
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -31,7 +32,11 @@ const shot = (page, file, type = 'jpeg') =>
 
 (async () => {
   const browser = await chromium.launch();
-  if (opt('--frames')) {
+  if (opt('--speech')) { // نص الحوار وأوقاته فقط (لتوليد الأصوات قبل التصيير)
+    const page = await openPage(browser);
+    fs.writeFileSync(path.join(out, 'speech.json'), JSON.stringify(await page.evaluate(() => getSpeech())));
+    console.log('speech.json, DURATION', await page.evaluate(() => DURATION));
+  } else if (opt('--frames')) {
     const page = await openPage(browser);
     for (const t of String(opt('--frames')).split(',').map(Number)) {
       await page.evaluate(t => renderAt(t), t);

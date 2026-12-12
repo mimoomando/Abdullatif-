@@ -15,6 +15,7 @@ canvas{display:block}
 </head>
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
+<script src="cue_len.js" onerror="0"></script>
 <script src="timeline.js"></script>
 <script>
 const W=1920,H=1080;
@@ -82,7 +83,7 @@ function nuri(x,y,s,t,talking=false,a=1,o={}){if(a<=0||s<=0)return;ctx.save();ct
   if(talking){const op=(0.4+0.6*Math.abs(Math.sin(t*11)))*11*s;ctx.beginPath();ctx.ellipse(0,20*s,11*s,op,0,0,7);ctx.fill()}
   else{ctx.beginPath();ctx.arc(0,12*s,13*s,0.2,Math.PI-0.2);ctx.stroke()}
   ctx.restore()}
-const nuweir=(x,y,s,t,a=1)=>nuri(x,y,s,t,false,a,{c1:'#d9f5ff',c2:'#7fd3ff',c3:'#2b8fd1',ph:1.3});
+const nuweir=(x,y,s,t,a=1,talk=false)=>nuri(x,y,s,t,talk,a,{c1:'#d9f5ff',c2:'#7fd3ff',c3:'#2b8fd1',ph:1.3});
 
 const SKIN='#f2c28f';
 function face(t,kind,o){ // head centred at 0,0
@@ -192,9 +193,10 @@ function planet(i,x,y,r,t,a=1){if(a<=0||r<=0)return;if(i===2)return earth(x,y,r,
   ctx.restore()}
 
 // ================= overlays =================
-const WHO={narrator:{n:'الراوي',c:'#cfd8dc'},mona:{n:'منى',c:'#f48fb1'},mohammed:{n:'محمد',c:'#81d4fa'},nuri:{n:'لين',c:'#ffd54f'},kids:{n:'منى ومحمد',c:'#b39ddb'}};
+const WHO={narrator:{n:'الراوي',c:'#cfd8dc'},mona:{n:'منى',c:'#f48fb1'},mohammed:{n:'محمد',c:'#81d4fa'},nuri:{n:'لين',c:'#ffd54f'},amir:{n:'أمير',c:'#7fd3ff'},kids:{n:'منى ومحمد',c:'#b39ddb'}};
 function currentCue(t){for(const c of CUES)if(t>=c.s&&t<c.e)return c;return null}
 const nuriTalk=t=>currentCue(t)?.who==='nuri';
+const amirTalk=t=>currentCue(t)?.who==='amir';
 function subtitle(t){const c=currentCue(t);if(!c)return;const a=win(t,c.s,c.e,0.25);ctx.save();ctx.globalAlpha=a;
   ctx.font='700 50px Cairo';ctx.direction='rtl';const lines=wrap(c.text,1480);const lh=76;const bh=lines.length*lh+44;const by=H-bh-36;
   ctx.fillStyle='rgba(8,6,25,0.74)';rr(170,by,W-340,bh,34);ctx.fill();
@@ -305,7 +307,7 @@ function sGalaxy(t,l){space(t,'#04020c','#0a0518',0.6);
     if(l>=38){const p=1+0.1*Math.sin(t*10);ctx.save();ctx.strokeStyle='#ff5252';ctx.lineWidth=10;ctx.beginPath();ctx.arc(HIDE[0],HIDE[1],80*p,0,7);ctx.stroke();ctx.restore();banner('وجدناه!',HIDE[0],HIDE[1]-150,80,'#ff8a80',l,38)}
     nuri(250,560,0.5,t,nuriTalk(t))}
   else companions(t,1,240,280);
-  if(l>=43){const k=fin(l,43,1);nuweir(lerp(HIDE[0],1250,k),lerp(HIDE[1],420,k),lerp(0.17,0.55,k),t,1)}
+  if(l>=43){const k=fin(l,43,1);nuweir(lerp(HIDE[0],1250,k),lerp(HIDE[1],420,k),lerp(0.17,0.55,k),t,1,amirTalk(t))}
   inset(t)}
 const EXP=[[0,0,1100,0],[-1,-0.6,420,1],[1.1,-0.5,380,2],[-1.2,0.55,360,3],[1,0.65,400,4],[0.05,-1,300,1],[-0.3,1,320,2],[1.6,0.05,280,3],[-1.7,-0.05,300,4]];
 function sExpand(t,l){space(t,'#04020c','#0a0518',0.6);
@@ -523,7 +525,7 @@ function sTafsir(t,l,k){const tf=TAFSIR[k];bg('#101a44','#2a1452');stars(t,0.45)
   const sh=kidState(t,'mohammed'),sm=kidState(t,'mona');
   kid(225,860,'mona',t,{...sm,s:0.92,look:[6,-2],arm:sm.talk?0.35:0});
   kid(1695,860,'mohammed',t,{...sh,s:0.92,look:[-6,-2],arm:sh.talk?0.35:0});
-  nuri(1690,250,0.62,t,nuriTalk(t),fin(l,0.4,0.6));nuweir(250,240,0.3,t,fin(l,0.6,0.6))}
+  nuri(1690,250,0.62,t,nuriTalk(t),fin(l,0.4,0.6));nuweir(250,240,0.3,t,fin(l,0.6,0.6),amirTalk(t))}
 TAFSIR.forEach((tf,k)=>{ORDER.push(tf.key);FN[tf.key]=(t,l)=>sTafsir(t,l,k);NOFADE.add(tf.key)});
 // t هنا زمن أصلي/افتراضي (قبل المونتاج)
 function renderOrig(t){

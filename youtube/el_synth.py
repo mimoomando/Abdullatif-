@@ -1,12 +1,13 @@
 """يولّد أصوات الشخصيات من ElevenLabs (الخطة المجانية: الأصوات الأساسية فقط)
 ثم يرفع طبقتها لتصبح أصوات أطفال كرتونية.
-- منى: Laura، محمد: Will، لين: Charlie، الراوي: George.
+- منى ومحمد ولين وأمير: أصوات أطفال المؤلف (استنساخ بموافقة الوالد). الراوي: George.
 - «منى ومحمد» معاً = الصوتان ممزوجان.
 - لا يُستعمل أبداً لتلاوة الآيات أو الأحاديث.
 المفتاح يضيفه وسيط الشبكة؛ لا يوجد في الكود.
 الاستخدام: python3 el_synth.py speech.json out_dir
 يتخطّى المقاطع الموجودة (لتوفير الرصيد).
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -16,9 +17,11 @@ import urllib.request
 
 API = "https://api.elevenlabs.io/v1/text-to-speech/{}?output_format=mp3_44100_128"
 VOICE = {  # voice id, pitch factor (formants shifted = cartoon child), speed (<1 = slower)
-    "mona": ("FGY2WhTYpPnrIDTdsKH5", 1.30, 0.78),
-    "mohammed": ("bIHbv24MWmeRgasZH58o", 1.45, 1.0),
-    "nuri": ("IKne3meq5aSn9XLyUdCD", 1.35, 1.0),
+    # أصوات الأطفال الحقيقية (استنساخ فوري بموافقة الوالد، للاستخدام في الحلقة فقط)
+    "mona": ("aHYoh8Z9YQADNboJR9pu", 1.0, 1.0),
+    "mohammed": ("kqcpKZxT9D9Fy7OEi9hG", 1.0, 1.0),
+    "nuri": ("pGpSnptvUQHZPP7u3y4Y", 1.0, 1.0),      # لين
+    "amir": ("5ydvW6truhs1gjO2pk51", 1.0, 1.0),
     "narrator": ("JBFqnCBsd6RMkjVDRZzb", 1.0, 1.0),
 }
 TAG = {"wow": "[excited] ", "ouch": "", "cough": "[coughs] "}
@@ -62,12 +65,13 @@ def main():
     for i, c in enumerate(cues):
         c["i"] = i
         dst = f"{out}/raw_{i:03d}.wav"
-        if not os.path.exists(dst):
+        if True:  # raw is rebuilt every run; the TTS cache below is keyed by voice + text
             text = TAG.get(c.get("expr"), "") + c["text"]
             who = ["mona", "mohammed"] if c["who"] == "kids" else [c["who"]]
             parts = []
             for w in who:
-                mp3 = f"{out}/el_{i:03d}_{w}.mp3"
+                key = hashlib.sha1(f"{VOICE[w][0]}|{text}".encode()).hexdigest()[:12]
+                mp3 = f"{out}/el_{key}_{w}.mp3"
                 if not os.path.exists(mp3):
                     tts(VOICE[w][0], text, mp3)
                 part = f"{out}/k_{i:03d}_{w}.wav"
