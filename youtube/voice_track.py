@@ -13,8 +13,9 @@ import numpy as np
 
 SR = 48000
 # clips from el_synth.py already carry each character's voice: only fit the tempo
-PITCH = {"narrator": 1.0, "nuri": 1.0, "mohammed": 1.0, "mona": 1.0}
-MAX_TEMPO = 1.45
+
+MAX_TEMPO = 1.45  # only to stay clear of a verse card
+SOFT_TEMPO = 1.15  # normal limit; beyond it the next line waits
 
 
 def load(path, pitch, tempo):
@@ -31,21 +32,28 @@ def main():
     verses = json.load(open(sys.argv[2]))
     dur = float(sys.argv[3])
     raw_dir, out = sys.argv[4], sys.argv[5]
-    starts = sorted([c["s"] for c in cues] + [v["s"] for v in verses] + [dur])
+    # Lines play in order. A line longer than its slot is sped up a little (at most SOFT_TEMPO) and may
+    # push the next line slightly later; it never runs into a Quran/hadith card (up to MAX_TEMPO then).
+    hard = sorted([v["s"] for v in verses] + [dur])
     buf = np.zeros(int(SR * dur) + SR, np.float32)
     report = []
-    for c in cues:
-        nxt = min(s for s in starts if s > c["s"] + 0.01)
-        room = nxt - c["s"] - 0.2
-        tempo = min(MAX_TEMPO, max(1.0, c["dur"] / room))
-        if c["dur"] / tempo > room + 0.05:
-            report.append((c["i"], round(c["dur"] / tempo - room, 1)))
-        who = ["narrator"]  # "kids" lines are already mixed by el_synth.py
-        src = f"{raw_dir}/raw_{c['i']:03d}.wav"
-        for w in who:
-            x = load(src, PITCH[w], tempo) * (0.75 if len(who) > 1 else 1.0)
-            i = int((c["s"] + 0.1) * SR)
-            buf[i:i + len(x)] += x[: len(buf) - i]
+    order = sorted(cues, key=lambda c: c["s"])
+    prev_end = 0.0
+    for k, c in enumerate(order):
+        start = max(c["s"] + 0.1, prev_end + 0.15)
+        nxt = order[k + 1]["s"] + 0.1 if k + 1 < len(order) else dur
+        wall = min(h for h in hard if h > c["s"] + 0.01) - 0.2
+        tempo = min(SOFT_TEMPO, max(1.0, c["dur"] / max(0.5, nxt - start - 0.15)))
+        if start + c["dur"] / tempo > wall:
+            tempo = min(MAX_TEMPO, max(tempo, c["dur"] / max(0.5, wall - start)))
+        if start + c["dur"] / tempo > wall + 0.05:
+            report.append((c["i"], round(start + c["dur"] / tempo - wall, 1)))
+        if start - c["s"] > 0.6:
+            report.append((c["i"], "late", round(start - c["s"], 1)))
+        x = load(f"{raw_dir}/raw_{c['i']:03d}.wav", 1.0, tempo)  # "kids" lines are already mixed by el_synth.py
+        i = int(start * SR)
+        buf[i:i + len(x)] += x[: len(buf) - i]
+        prev_end = start + len(x) / SR
     ep_dir = sys.argv[6] if len(sys.argv) > 6 else "."
     for v in verses:
         if v.get("audio"):
