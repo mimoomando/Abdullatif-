@@ -53,6 +53,22 @@ def kid(src, pitch, speed, dst):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", af + f"aresample={SR}", "-ac", "1", dst], check=True)
 
 
+# وضوح الصوت: تسجيلات الأطفال (من الهاتف) تُعطى حضوراً وضغطاً لتكون واضحةً وعاليةً مثل الراوي
+CLEAR = {
+    "narrator": "loudnorm=I=-16:TP=-2:LRA=7",
+    "kid": "highpass=f=110,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3200:t=q:w=1.2:g=5,"
+           "equalizer=f=7000:t=q:w=1:g=2,acompressor=threshold=-22dB:ratio=3.5:attack=4:release=90:makeup=2,"
+           "loudnorm=I=-14:TP=-1.5:LRA=5",
+}
+
+
+def polish(path, who):
+    tmp = path + ".tmp.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-af",
+                    CLEAR.get(who, CLEAR["kid"]) + f",aresample={SR}", "-ac", "1", tmp], check=True)
+    os.replace(tmp, path)
+
+
 def dur(p):
     return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p],
                                 capture_output=True, text=True, check=True).stdout)
@@ -84,6 +100,7 @@ def main():
                                 "amix=inputs=2:duration=longest:normalize=0,volume=0.75", dst], check=True)
                 for p in parts:
                     os.remove(p)
+            polish(dst, c["who"])
             print(i, c["who"], round(dur(dst), 1), "/", c["e"] - c["s"], flush=True)
         c["dur"] = dur(dst)
     json.dump(cues, open(f"{out}/cues_dur.json", "w"), ensure_ascii=False)
